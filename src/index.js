@@ -1,18 +1,15 @@
-// Punto de entrada: conecta con la base de datos, crea las tablas y prende el servidor.
+// Punto de entrada: conecta con la base de datos, carga datos iniciales y prende el servidor.
+// Las tablas NO se crean aquí: las crean las migraciones de Prisma (npx prisma migrate dev).
 import app from './app.js'
-import sequelize from './config/database.js'
-import './models/index.js'
+import prisma from './config/prisma.js'
 import cargarDatosHu2 from './seed/hu2Seed.js'
 
 const PORT = process.env.PORT || 3000
 
 async function iniciar() {
   try {
-    await sequelize.authenticate()
+    await prisma.$connect()
     console.log('Conectado a PostgreSQL.')
-
-    // Crea las tablas que falten según los modelos (no borra datos)
-    await sequelize.sync()
 
     await cargarDatosHu2()
 

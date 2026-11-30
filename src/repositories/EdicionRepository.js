@@ -1,28 +1,23 @@
 // Repositorio de ediciones: usa los métodos de RepositoryBase
 // y agrega uno propio para traer la edición vigente con todo lo configurado.
 import RepositoryBase from './RepositoryBase.js'
-import { Edicion, EjeTematico, TipoTrabajo, Criterio } from '../models/index.js'
+import prisma from '../config/prisma.js'
 
 class EdicionRepository extends RepositoryBase {
   constructor() {
-    super(Edicion)
+    super(prisma.edicion)
   }
 
   // La edición vigente es la más reciente (la de id más alto).
-  // "include" trae también sus ejes, tipos y criterios gracias a las relaciones.
+  // "include" trae también sus ejes, tipos y criterios gracias a las relaciones del esquema.
   async findActual() {
-    return await Edicion.findOne({
-      include: [
-        { model: EjeTematico, as: 'ejes' },
-        { model: TipoTrabajo, as: 'tipos' },
-        { model: Criterio, as: 'criterios' },
-      ],
-      order: [
-        ['id', 'DESC'],
-        [{ model: EjeTematico, as: 'ejes' }, 'id', 'ASC'],
-        [{ model: TipoTrabajo, as: 'tipos' }, 'id', 'ASC'],
-        [{ model: Criterio, as: 'criterios' }, 'id', 'ASC'],
-      ],
+    return await prisma.edicion.findFirst({
+      orderBy: { id: 'desc' },
+      include: {
+        ejes: { orderBy: { id: 'asc' } },
+        tipos: { orderBy: { id: 'asc' } },
+        criterios: { orderBy: { id: 'asc' } },
+      },
     })
   }
 }

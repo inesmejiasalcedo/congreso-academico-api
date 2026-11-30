@@ -25,7 +25,8 @@ function limpiar(datos) {
 
 // GET /api/tipos-trabajo?edicionId=1
 export async function listar(req, res) {
-  const where = req.query.edicionId ? { edicionId: req.query.edicionId } : {}
+  // El edicionId llega como texto en la URL, por eso se convierte a número
+  const where = req.query.edicionId ? { edicionId: Number(req.query.edicionId) } : {}
   res.json(await tipoTrabajoRepository.findAll(where))
 }
 

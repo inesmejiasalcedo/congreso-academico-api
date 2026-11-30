@@ -1,5 +1,5 @@
 // Repositorio de formatos: todo lo hereda de RepositoryBase.
 import RepositoryBase from './RepositoryBase.js'
-import { Formato } from '../models/index.js'
+import prisma from '../config/prisma.js'
 
-export default new RepositoryBase(Formato)
+export default new RepositoryBase(prisma.formato)

@@ -1,5 +1,5 @@
 // Repositorio de criterios: todo lo hereda de RepositoryBase.
 import RepositoryBase from './RepositoryBase.js'
-import { Criterio } from '../models/index.js'
+import prisma from '../config/prisma.js'
 
-export default new RepositoryBase(Criterio)
+export default new RepositoryBase(prisma.criterio)

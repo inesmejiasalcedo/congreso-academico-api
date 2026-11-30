@@ -1,5 +1,5 @@
 // Repositorio de ejes temáticos: todo lo hereda de RepositoryBase.
 import RepositoryBase from './RepositoryBase.js'
-import { EjeTematico } from '../models/index.js'
+import prisma from '../config/prisma.js'
 
-export default new RepositoryBase(EjeTematico)
+export default new RepositoryBase(prisma.ejeTematico)

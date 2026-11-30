@@ -1,0 +1,102 @@
+// Esquema de la base de datos (Prisma).
+// Cada "model" es una tabla. Con @@map le damos el nombre que tendrá en PostgreSQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------- HU-2: Configuración de la edición ----------------
+
+// Datos generales de cada edición del congreso y su cronograma (3 fechas límite)
+model Edicion {
+  id          Int    @id @default(autoincrement())
+  nombre      String
+  anio        Int
+  sede        String
+  descripcion String @default("") @db.VarChar(400)
+  // "abierta" = recepción de trabajos abierta, "revision" = en revisión
+  estado      String @default("abierta") @db.VarChar(20)
+
+  // Cronograma: fecha como texto AAAA-MM-DD y hora como texto HH:MM
+  recepcionFecha   String? @db.VarChar(10)
+  recepcionHora    String? @db.VarChar(5)
+  revisionFecha    String? @db.VarChar(10)
+  revisionHora     String? @db.VarChar(5)
+  publicacionFecha String? @db.VarChar(10)
+  publicacionHora  String? @db.VarChar(5)
+
+  // Relaciones: una edición tiene muchos ejes, tipos y criterios
+  ejes      EjeTematico[]
+  tipos     TipoTrabajo[]
+  criterios Criterio[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("ediciones")
+}
+
+// Cada eje temático pertenece a una edición (edicionId)
+model EjeTematico {
+  id          Int    @id @default(autoincrement())
+  nombre      String
+  descripcion String @default("")
+  responsable String @default("")
+  trabajos    Int    @default(0)
+
+  edicionId Int
+  edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("ejes_tematicos")
+}
+
+// Cada tipo de trabajo pertenece a una edición
+model TipoTrabajo {
+  id           Int     @id @default(autoincrement())
+  nombre       String
+  extension    String  // ej.: "8 000 palabras"
+  formato      String  // ej.: "PDF · plantilla IEEE"
+  coautores    Boolean @default(false)
+  maxCoautores Int     @default(0)
+
+  edicionId Int
+  edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tipos_trabajo")
+}
+
+// Criterios de evaluación de una edición. Los pesos deben sumar 100.
+model Criterio {
+  id          Int    @id @default(autoincrement())
+  nombre      String
+  descripcion String @default("")
+  peso        Int
+
+  edicionId Int
+  edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("criterios")
+}
+
+// Lista de formatos para el desplegable "Formato esperado" (no depende de la edición)
+model Formato {
+  id     Int    @id @default(autoincrement())
+  nombre String @unique
+
+  @@map("formatos")
+}
+
+// ---------------- HU-1, HU-3, HU-4 y HU-5: agregar aquí sus modelos ----------------
