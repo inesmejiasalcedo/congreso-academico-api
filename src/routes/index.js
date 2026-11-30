@@ -1,0 +1,21 @@
+// Junta las rutas de todas las historias de usuario bajo /api.
+// Cada integrante agrega aquí las rutas de su HU.
+import { Router } from 'express'
+import edicionRoutes from './edicionRoutes.js'
+import ejeRoutes from './ejeRoutes.js'
+import tipoTrabajoRoutes from './tipoTrabajoRoutes.js'
+import criterioRoutes from './criterioRoutes.js'
+import formatoRoutes from './formatoRoutes.js'
+
+const router = Router()
+
+// HU-2: Configuración de la edición
+router.use('/ediciones', edicionRoutes)
+router.use('/ejes', ejeRoutes)
+router.use('/tipos-trabajo', tipoTrabajoRoutes)
+router.use('/criterios', criterioRoutes)
+router.use('/formatos', formatoRoutes)
+
+// HU-1, HU-3, HU-4 y HU-5: agregar aquí sus rutas
+
+export default router
