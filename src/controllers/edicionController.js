@@ -13,6 +13,15 @@ export async function obtenerActual(req, res) {
   res.json(edicion)
 }
 
+// GET /api/ediciones/:id/actividad
+// Devuelve los números reales de la edición: trabajos recibidos, borradores,
+// enviados, revisores registrados y cuántos trabajos tiene cada eje.
+export async function obtenerActividad(req, res) {
+  const edicion = await edicionRepository.findOne(req.params.id)
+  if (!edicion) return res.status(404).json({ mensaje: 'La edición no existe.' })
+  res.json(await edicionRepository.contarActividad(edicion.id))
+}
+
 // PUT /api/ediciones/:id
 // Guarda los datos generales: nombre, año, sede y descripción.
 export async function actualizarDatos(req, res) {
