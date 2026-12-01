@@ -50,6 +50,7 @@ model EjeTematico {
 
   edicionId Int
   edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  revisores Usuario[] @relation("InteresesRevision")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -99,4 +100,63 @@ model Formato {
   @@map("formatos")
 }
 
-// ---------------- HU-1, HU-3, HU-4 y HU-5: agregar aquí sus modelos ----------------
+// ---------------- HU-1: Cuenta y acceso ----------------
+
+enum RolUsuario {
+  autor
+  revisor
+  ambos
+  comite
+}
+
+model Usuario {
+  id                 Int        @id @default(autoincrement())
+  nombres            String
+  apellidos          String
+  correo             String     @unique
+  institucion        String
+  carrera            String?
+  codigoAlumno       String?
+  contrasenaHash     String
+  rol                RolUsuario
+  terminosAceptadosAt DateTime?
+  intereses          EjeTematico[] @relation("InteresesRevision")
+  sesiones           SesionUsuario[]
+  enlacesCuenta      EnlaceCuenta[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("usuarios")
+}
+
+model SesionUsuario {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  expiraAt  DateTime
+  usuarioId Int
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("sesiones_usuario")
+}
+
+enum TipoEnlaceCuenta {
+  recuperacion
+  invitacion
+}
+
+model EnlaceCuenta {
+  id         Int              @id @default(autoincrement())
+  tokenHash  String           @unique
+  correo     String
+  tipo       TipoEnlaceCuenta
+  expiraAt   DateTime
+  usuarioId  Int?
+  usuario    Usuario?         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("enlaces_cuenta")
+}
+
+// ---------------- HU-3, HU-4 y HU-5: agregar aquí sus modelos ----------------
