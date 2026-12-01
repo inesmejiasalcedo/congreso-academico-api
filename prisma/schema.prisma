@@ -20,6 +20,7 @@ model Edicion {
   descripcion String @default("") @db.VarChar(400)
   // "abierta" = recepción de trabajos abierta, "revision" = en revisión
   estado      String @default("abierta") @db.VarChar(20)
+  trabajosRegistrados Trabajo[]
 
   // Cronograma: fecha como texto AAAA-MM-DD y hora como texto HH:MM
   recepcionFecha   String? @db.VarChar(10)
@@ -47,7 +48,7 @@ model EjeTematico {
   descripcion String @default("")
   responsable String @default("")
   trabajos    Int    @default(0)
-
+  trabajosRegistrados Trabajo[]
   edicionId Int
   edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
   revisores Usuario[] @relation("InteresesRevision")
@@ -66,7 +67,7 @@ model TipoTrabajo {
   formato      String  // ej.: "PDF · plantilla IEEE"
   coautores    Boolean @default(false)
   maxCoautores Int     @default(0)
-
+  trabajosRegistrados Trabajo[]
   edicionId Int
   edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
 
@@ -123,6 +124,7 @@ model Usuario {
   intereses          EjeTematico[] @relation("InteresesRevision")
   sesiones           SesionUsuario[]
   enlacesCuenta      EnlaceCuenta[]
+  trabajosCreados Trabajo[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -159,4 +161,49 @@ model EnlaceCuenta {
   @@map("enlaces_cuenta")
 }
 
-// ---------------- HU-3, HU-4 y HU-5: agregar aquí sus modelos ----------------
+// ---------------- HU-3: Envío de trabajos ----------------
+
+model Trabajo {
+  id              Int      @id @default(autoincrement())
+  codigo          String   @unique
+  titulo          String
+  resumen         String
+  palabrasClave   String
+  enlaceDocumento String
+  estado          String   @default("borrador")
+
+  autorId         Int
+  autor           Usuario  @relation(fields: [autorId], references: [id])
+
+  edicionId       Int
+  edicion         Edicion  @relation(fields: [edicionId], references: [id])
+
+  ejeId           Int
+  eje             EjeTematico @relation(fields: [ejeId], references: [id])
+
+  tipoId          Int
+  tipo            TipoTrabajo @relation(fields: [tipoId], references: [id])
+
+  coautores       Coautor[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("trabajos")
+}
+
+model Coautor {
+  id          Int     @id @default(autoincrement())
+  nombre      String
+  correo      String
+  institucion String
+
+  trabajoId   Int
+  trabajo     Trabajo @relation(fields: [trabajoId], references: [id], onDelete: Cascade)
+
+  @@map("coautores")
+}
+
+// ----------------  HU-4 y HU-5: agregar aquí sus modelos ----------------
+
+
