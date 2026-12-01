@@ -8,6 +8,7 @@ import criterioRoutes from './criterioRoutes.js'
 import formatoRoutes from './formatoRoutes.js'
 import cuentaRoutes from './cuentaRoutes.js'
 import trabajoRoutes from './trabajoRoutes.js'
+import revisionRoutes from './revisionRoutes.js'
 
 const router = Router()
 
@@ -22,6 +23,8 @@ router.use('/formatos', formatoRoutes)
 router.use(cuentaRoutes)
 // HU-3: Envío de trabajos
 router.use('/trabajos', trabajoRoutes)
-// HU-4 y HU-5: agregar aquí sus rutas
+// HU-4: Asignación de revisiones
+router.use('/revisiones', revisionRoutes)
+// HU-5: agregar aquí sus rutas
 
 export default router

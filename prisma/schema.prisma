@@ -125,6 +125,7 @@ model Usuario {
   sesiones           SesionUsuario[]
   enlacesCuenta      EnlaceCuenta[]
   trabajosCreados Trabajo[]
+  revisiones      Revision[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -185,6 +186,7 @@ model Trabajo {
   tipo            TipoTrabajo @relation(fields: [tipoId], references: [id])
 
   coautores       Coautor[]
+  revisiones      Revision[]
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -204,6 +206,28 @@ model Coautor {
   @@map("coautores")
 }
 
-// ----------------  HU-4 y HU-5: agregar aquí sus modelos ----------------
+// ---------------- HU-4: Asignación de revisiones ----------------
+
+// Una revisión es la asignación de un revisor a un trabajo.
+// estado: "pendiente" (aún no entrega) o "entregada".
+model Revision {
+  id          Int    @id @default(autoincrement())
+  estado      String @default("pendiente") @db.VarChar(20)
+  fechaLimite String @db.VarChar(10)   // AAAA-MM-DD
+  motivo      String @default("")       // motivo de la última reasignación
+
+  trabajoId   Int
+  trabajo     Trabajo @relation(fields: [trabajoId], references: [id], onDelete: Cascade)
+
+  revisorId   Int
+  revisor     Usuario @relation(fields: [revisorId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("revisiones")
+}
+
+// ----------------  HU-5: agregar aquí sus modelos ----------------
 
 
