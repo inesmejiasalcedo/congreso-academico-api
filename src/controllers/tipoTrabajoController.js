@@ -56,8 +56,13 @@ export async function actualizar(req, res) {
 }
 
 // DELETE /api/tipos-trabajo/:id
+// Regla: un tipo que ya usan trabajos de la HU-3 no se puede eliminar.
 export async function eliminar(req, res) {
-  const borrado = await tipoTrabajoRepository.remove(req.params.id)
-  if (!borrado) return res.status(404).json({ mensaje: 'El tipo de trabajo no existe.' })
+  const tipo = await tipoTrabajoRepository.findOne(req.params.id)
+  if (!tipo) return res.status(404).json({ mensaje: 'El tipo de trabajo no existe.' })
+  if ((await tipoTrabajoRepository.contarTrabajos(tipo.id)) > 0) {
+    return res.status(409).json({ mensaje: 'No se puede eliminar un tipo con trabajos registrados.' })
+  }
+  await tipoTrabajoRepository.remove(tipo.id)
   res.status(204).end()
 }

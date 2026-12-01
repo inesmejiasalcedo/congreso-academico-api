@@ -86,6 +86,7 @@ model Criterio {
 
   edicionId Int
   edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  detallesEvaluacion DetalleEvaluacion[] // HU-5
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -126,6 +127,7 @@ model Usuario {
   enlacesCuenta      EnlaceCuenta[]
   trabajosCreados Trabajo[]
   revisiones      Revision[]
+  dictamenesEmitidos Dictamen[] @relation("ComiteDictamen") // HU-5
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -187,6 +189,7 @@ model Trabajo {
 
   coautores       Coautor[]
   revisiones      Revision[]
+  dictamen        Dictamen? // HU-5
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -221,6 +224,7 @@ model Revision {
 
   revisorId   Int
   revisor     Usuario @relation(fields: [revisorId], references: [id])
+  evaluacion  Evaluacion? // HU-5
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -228,6 +232,62 @@ model Revision {
   @@map("revisiones")
 }
 
-// ----------------  HU-5: agregar aquí sus modelos ----------------
+// ---------------- HU-5: Evaluación y dictamen ----------------
 
+// Evaluación que hace un revisor sobre una revisión asignada (HU-4)
+model Evaluacion {
+  id                Int       @id @default(autoincrement())
+  // "borrador" | "entregada"
+  estado            String    @default("borrador") @db.VarChar(20)
+  // "Aceptar" | "Aceptar con observaciones" | "Rechazar"
+  recomendacion     String?   @db.VarChar(40)
+  comentarioAutor   String    @default("")
+  observacionComite String    @default("")
+  promedioPonderado Float?
+  enviadaAt         DateTime?
 
+  revisionId Int      @unique
+  revision   Revision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  detalles DetalleEvaluacion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("evaluaciones")
+}
+
+// Puntaje que el revisor pone a cada criterio de evaluación (HU-2)
+model DetalleEvaluacion {
+  id         Int    @id @default(autoincrement())
+  puntaje    Float
+  comentario String @default("")
+
+  evaluacionId Int
+  evaluacion   Evaluacion @relation(fields: [evaluacionId], references: [id], onDelete: Cascade)
+  criterioId   Int
+  criterio     Criterio   @relation(fields: [criterioId], references: [id], onDelete: Cascade)
+
+  @@unique([evaluacionId, criterioId])
+  @@map("detalles_evaluacion")
+}
+
+// Decisión final del comité sobre un trabajo
+model Dictamen {
+  id                Int       @id @default(autoincrement())
+  // "aceptado" | "rechazado"
+  decision          String    @db.VarChar(20)
+  retroalimentacion String
+  publicado         Boolean   @default(false)
+  publicadoAt       DateTime?
+
+  trabajoId Int     @unique
+  trabajo   Trabajo @relation(fields: [trabajoId], references: [id], onDelete: Cascade)
+  comiteId  Int
+  comite    Usuario @relation("ComiteDictamen", fields: [comiteId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("dictamenes")
+}

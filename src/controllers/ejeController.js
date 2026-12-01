@@ -59,7 +59,9 @@ export async function actualizar(req, res) {
 export async function eliminar(req, res) {
   const eje = await ejeRepository.findOne(req.params.id)
   if (!eje) return res.status(404).json({ mensaje: 'El eje no existe.' })
-  if (eje.trabajos > 0) {
+  // Se revisa el contador del eje y también los trabajos reales de la HU-3
+  const trabajosReales = await ejeRepository.contarTrabajos(eje.id)
+  if (eje.trabajos > 0 || trabajosReales > 0) {
     return res.status(409).json({ mensaje: 'No se puede eliminar un eje con trabajos recibidos.' })
   }
   await ejeRepository.remove(eje.id)
