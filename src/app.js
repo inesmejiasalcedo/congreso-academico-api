@@ -5,6 +5,7 @@ import cors from 'cors'
 import rutas from './routes/index.js'
 
 const app = express()
+if (process.env.RENDER === 'true') app.set('trust proxy', 1)
 
 // CORS: solo las direcciones del front que pongamos en FRONTEND_URL pueden llamar al API
 const permitidos = (process.env.FRONTEND_URL ?? 'http://localhost:5173')

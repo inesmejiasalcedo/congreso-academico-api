@@ -1,7 +1,7 @@
 # API del Congreso Académico Estudiantil
 
 API REST hecha con Node.js, Express y Prisma, con una base de datos PostgreSQL.
-Por ahora tiene la parte de la HU-2 (configuración de la edición). Cada integrante agrega su historia siguiendo la misma estructura.
+Incluye HU-1 (cuenta y acceso) y HU-2 (configuración de la edición). Cada integrante agrega su historia siguiendo la misma estructura.
 
 ## Cómo está ordenado el proyecto
 
@@ -80,11 +80,39 @@ Los ejes, tipos y criterios se identifican con un `id` numérico.
 Las respuestas de error siempre llegan como `{ "mensaje": "..." }`, con estos códigos:
 400 (datos mal), 404 (no existe) y 409 (no se puede por una regla, por ejemplo un eje con trabajos).
 
+## Rutas de la HU-1
+
+| Verbo | URL | Uso |
+| --- | --- | --- |
+| POST | `/api/auth/registro` | Registrar un participante e iniciar su sesión |
+| POST | `/api/auth/login` | Obtener un token y el perfil de la cuenta |
+| POST | `/api/auth/logout` | Revocar la sesión actual |
+| POST | `/api/auth/recuperacion` | Solicitar un correo de recuperación |
+| POST | `/api/auth/recuperacion/confirmar` | Cambiar la contraseña con el enlace recibido |
+| POST | `/api/auth/invitaciones` | Enviar una invitación desde una cuenta del comité |
+| POST | `/api/auth/invitaciones/aceptar` | Activar una cuenta del comité con su invitación |
+| GET, PATCH | `/api/mi-cuenta` | Leer o editar el perfil propio |
+| PATCH | `/api/mi-cuenta/contrasena` | Cambiar la contraseña con la sesión activa |
+| GET | `/api/usuarios?rol=revisor` | Listar revisores y participantes con ambos roles para el comité |
+
+Las rutas protegidas reciben `Authorization: Bearer <token>`. El middleware `autenticar` deja disponible `req.auth` con `id`, `correo` y `rol`. La lista de revisores incluye `id`, `nombre`, `correo`, `institucion`, `rol` e `intereses` (IDs numéricos de HU-2).
+
+Para crear el primer miembro del comité, define `HU1_COMITE_EMAIL` y `HU1_COMITE_PASSWORD` antes de iniciar el servicio. Después entra a «Mi cuenta» con esa cuenta para enviar invitaciones. Para autor y revisor, crea cuentas desde el registro de participantes.
+
+### Correo de recuperación e invitaciones
+
+Configura `HU1_WEB_URL` con la dirección que abrirá el destinatario. Usa `http://localhost:5173/` en local o `https://usuario.github.io/nombre-del-repo/#/` en GitHub Pages.
+
+- En Render, configura `RESEND_API_KEY` y `MAIL_FROM` con un remitente autorizado. Resend requiere verificar un dominio para enviar a destinatarios distintos del dueño de la cuenta.
+- En local también puedes configurar `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` y, si el servidor los requiere, `SMTP_USER` y `SMTP_PASS`. Render gratuito bloquea los puertos SMTP habituales.
+
+La recuperación vence en 30 minutos y la invitación en 48 horas. Cada enlace se usa una vez. Al restablecer la contraseña se revocan las sesiones anteriores.
+
 ## Despliegue
 
-### 1. Base de datos en Neon
+### 1. Base de datos PostgreSQL en Render
 
-1. Entra a neon.tech y crea un proyecto.
+1. Crea la base PostgreSQL en Render.
 2. Copia la cadena de conexión (empieza con `postgresql://`).
 3. Guárdala en un archivo `cadena-conexion.txt` para entregarla al profesor. Ese archivo no se sube a GitHub.
 
@@ -94,12 +122,12 @@ Las respuestas de error siempre llegan como `{ "mensaje": "..." }`, con estos c�
 2. Build Command: `npm install && npx prisma migrate deploy`
 3. Start Command: `npm start`
 4. En Environment agrega estas variables:
-   - `DATABASE_URL` = la cadena de Neon
+   - `DATABASE_URL` = la cadena de PostgreSQL en Render
    - `DB_SSL` = `true`
    - `FRONTEND_URL` = la dirección del front desplegado, por ejemplo `https://usuario.github.io`, sin la ruta del final. Puedes poner varias separadas por coma.
 5. Cuando termine, Render te da una URL como `https://congreso-api.onrender.com`. Esa va en `VITE_API_URL` del front.
 
-`npx prisma migrate deploy` crea en Neon las tablas que falten, usando los archivos de `prisma/migrations`.
+`npx prisma migrate deploy` aplica las migraciones pendientes a PostgreSQL. Configura también las variables de HU-1 para habilitar el comité inicial y los correos.
 
 Para publicar un cambio, haces `git push` a la rama principal y Render vuelve a desplegar solo.
 Si algo falla, abre en Render la pestaña Logs. Ahí salen los `console.log` y los errores.

@@ -3,6 +3,7 @@
 import app from './app.js'
 import prisma from './config/prisma.js'
 import cargarDatosHu2 from './seed/hu2Seed.js'
+import crearComiteInicial from './seed/hu1Comite.js'
 
 const PORT = process.env.PORT || 3000
 
@@ -11,6 +12,7 @@ async function iniciar() {
     await prisma.$connect()
     console.log('Conectado a PostgreSQL.')
 
+    await crearComiteInicial()
     await cargarDatosHu2()
 
     app.listen(PORT, () => {
