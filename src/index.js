@@ -4,6 +4,7 @@ import app from './app.js'
 import prisma from './config/prisma.js'
 import cargarDatosHu2 from './seed/hu2Seed.js'
 import crearComiteInicial from './seed/hu1Comite.js'
+import cargarDatosHu5 from './seed/hu5Seed.js'
 
 const PORT = process.env.PORT || 3000
 
@@ -14,6 +15,7 @@ async function iniciar() {
 
     await crearComiteInicial()
     await cargarDatosHu2()
+    await cargarDatosHu5()
 
     app.listen(PORT, () => {
       console.log('API escuchando en el puerto ' + PORT)

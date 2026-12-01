@@ -33,6 +33,7 @@ model Edicion {
   ejes      EjeTematico[]
   tipos     TipoTrabajo[]
   criterios Criterio[]
+  trabajos  Trabajo[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -42,15 +43,15 @@ model Edicion {
 
 // Cada eje temático pertenece a una edición (edicionId)
 model EjeTematico {
-  id          Int    @id @default(autoincrement())
+  id          Int       @id @default(autoincrement())
   nombre      String
-  descripcion String @default("")
-  responsable String @default("")
-  trabajos    Int    @default(0)
-
-  edicionId Int
-  edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
-  revisores Usuario[] @relation("InteresesRevision")
+  descripcion String    @default("")
+  responsable String    @default("")
+  trabajos    Int       @default(0)
+  trabajosRel Trabajo[]
+  edicionId   Int
+  edicion     Edicion   @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  revisores   Usuario[] @relation("InteresesRevision")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -68,7 +69,8 @@ model TipoTrabajo {
   maxCoautores Int     @default(0)
 
   edicionId Int
-  edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  edicion   Edicion   @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  trabajos  Trabajo[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -78,13 +80,13 @@ model TipoTrabajo {
 
 // Criterios de evaluación de una edición. Los pesos deben sumar 100.
 model Criterio {
-  id          Int    @id @default(autoincrement())
-  nombre      String
-  descripcion String @default("")
-  peso        Int
-
-  edicionId Int
-  edicion   Edicion @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  id                 Int                 @id @default(autoincrement())
+  nombre             String
+  descripcion        String              @default("")
+  peso               Int
+  edicionId          Int
+  edicion            Edicion             @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  detallesEvaluacion DetalleEvaluacion[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -110,19 +112,22 @@ enum RolUsuario {
 }
 
 model Usuario {
-  id                 Int        @id @default(autoincrement())
-  nombres            String
-  apellidos          String
-  correo             String     @unique
-  institucion        String
-  carrera            String?
-  codigoAlumno       String?
-  contrasenaHash     String
-  rol                RolUsuario
+  id                  Int             @id @default(autoincrement())
+  nombres             String
+  apellidos           String
+  correo              String          @unique
+  institucion         String
+  carrera             String?
+  codigoAlumno        String?
+  contrasenaHash      String
+  rol                 RolUsuario
   terminosAceptadosAt DateTime?
-  intereses          EjeTematico[] @relation("InteresesRevision")
-  sesiones           SesionUsuario[]
-  enlacesCuenta      EnlaceCuenta[]
+  intereses           EjeTematico[]   @relation("InteresesRevision")
+  sesiones            SesionUsuario[]
+  enlacesCuenta       EnlaceCuenta[]
+  trabajosAutor       Trabajo[]       @relation("AutorTrabajo")
+  revisiones          Revision[]      @relation("RevisorAsignado")
+  dictamenesEmitidos  Dictamen[]      @relation("ComiteDictamen")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -147,16 +152,133 @@ enum TipoEnlaceCuenta {
 }
 
 model EnlaceCuenta {
-  id         Int              @id @default(autoincrement())
-  tokenHash  String           @unique
-  correo     String
-  tipo       TipoEnlaceCuenta
-  expiraAt   DateTime
-  usuarioId  Int?
-  usuario    Usuario?         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  id        Int              @id @default(autoincrement())
+  tokenHash String           @unique
+  correo    String
+  tipo      TipoEnlaceCuenta
+  expiraAt  DateTime
+  usuarioId Int?
+  usuario   Usuario?         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([usuarioId])
   @@map("enlaces_cuenta")
 }
 
-// ---------------- HU-3, HU-4 y HU-5: agregar aquí sus modelos ----------------
+// ---------------- HU-3, HU-4 y HU-5 ----------------
+
+model Trabajo {
+  id              Int      @id @default(autoincrement())
+  codigo          String   @unique
+  titulo          String
+  resumen         String   @default("")
+  palabrasClave   String   @default("")
+  enlaceDocumento String   @default("")
+  // Estados: "borrador", "enviado", "en_revision", "retirado", "aceptado", "rechazado"
+  estado          String   @default("enviado") @db.VarChar(25)
+
+  edicionId Int
+  edicion   Edicion     @relation(fields: [edicionId], references: [id], onDelete: Cascade)
+  ejeId     Int
+  eje       EjeTematico @relation(fields: [ejeId], references: [id])
+  tipoId    Int
+  tipo      TipoTrabajo @relation(fields: [tipoId], references: [id])
+  autorId   Int
+  autor     Usuario     @relation("AutorTrabajo", fields: [autorId], references: [id])
+
+  coautores  Coautor[]
+  revisiones Revision[]
+  dictamen   Dictamen?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("trabajos")
+}
+
+model Coautor {
+  id          Int    @id @default(autoincrement())
+  nombre      String
+  correo      String @default("")
+  institucion String @default("")
+
+  trabajoId Int
+  trabajo   Trabajo @relation(fields: [trabajoId], references: [id], onDelete: Cascade)
+
+  @@map("coautores")
+}
+
+model Revision {
+  id          Int     @id @default(autoincrement())
+  fechaLimite String  @db.VarChar(10) // AAAA-MM-DD
+  // Estados: "pendiente" | "entregada"
+  estado      String  @default("pendiente") @db.VarChar(20)
+  motivo      String?
+
+  trabajoId Int
+  trabajo   Trabajo @relation(fields: [trabajoId], references: [id], onDelete: Cascade)
+  revisorId Int
+  revisor   Usuario @relation("RevisorAsignado", fields: [revisorId], references: [id])
+
+  evaluacion Evaluacion?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([trabajoId, revisorId])
+  @@map("revisiones")
+}
+
+model Evaluacion {
+  id                Int       @id @default(autoincrement())
+  // "borrador" | "entregada"
+  estado            String    @default("borrador") @db.VarChar(20)
+  // "Aceptar" | "Aceptar con observaciones" | "Rechazar"
+  recomendacion     String?   @db.VarChar(40)
+  comentarioAutor   String    @default("")
+  observacionComite String    @default("")
+  promedioPonderado Float?
+  enviadaAt         DateTime?
+
+  revisionId Int      @unique
+  revision   Revision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  detalles DetalleEvaluacion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("evaluaciones")
+}
+
+model DetalleEvaluacion {
+  id         Int    @id @default(autoincrement())
+  puntaje    Float
+  comentario String @default("")
+
+  evaluacionId Int
+  evaluacion   Evaluacion @relation(fields: [evaluacionId], references: [id], onDelete: Cascade)
+  criterioId   Int
+  criterio     Criterio   @relation(fields: [criterioId], references: [id], onDelete: Cascade)
+
+  @@unique([evaluacionId, criterioId])
+  @@map("detalles_evaluacion")
+}
+
+model Dictamen {
+  id                Int       @id @default(autoincrement())
+  // "aceptado" | "rechazado"
+  decision          String    @db.VarChar(20)
+  retroalimentacion String
+  publicado         Boolean   @default(false)
+  publicadoAt       DateTime?
+
+  trabajoId Int     @unique
+  trabajo   Trabajo @relation(fields: [trabajoId], references: [id], onDelete: Cascade)
+  comiteId  Int
+  comite    Usuario @relation("ComiteDictamen", fields: [comiteId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("dictamenes")
+}
