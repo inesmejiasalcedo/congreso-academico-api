@@ -174,6 +174,7 @@ model Trabajo {
   palabrasClave   String
   enlaceDocumento String
   estado          String   @default("borrador")
+  correoCorrespondencia String?
 
   autorId         Int
   autor           Usuario  @relation(fields: [autorId], references: [id])
@@ -196,6 +197,7 @@ model Trabajo {
 
   @@map("trabajos")
 }
+
 
 model Coautor {
   id          Int     @id @default(autoincrement())
